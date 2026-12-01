@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FilmLab Atelier — 胶片色彩逆向提取与光学调色工坊</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='2.5' y='4' width='19' height='16' rx='3.5' fill='%23FAF9F5' stroke='%2318191C' stroke-width='1.8'/%3E%3Cline x1='6.8' y1='4.5' x2='6.8' y2='19.5' stroke='%23B87A22' stroke-width='1.6'/%3E%3Cline x1='17.2' y1='4.5' x2='17.2' y2='19.5' stroke='%23B87A22' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='3.1' stroke='%2318191C' stroke-width='1.7'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('filmlab_atelier_theme_v1');
+        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=4.4" />
+</head>
+<body>
+  <!-- Subtle Archival Paper Backdrop (preserve aura-orb IDs for app.js compatibility) -->
+  <div class="liquid-backdrop" aria-hidden="true">
+    <div class="aura-orb aura-1" id="aura-orb-1"></div>
+    <div class="aura-orb aura-2" id="aura-orb-2"></div>
+    <div class="aura-orb aura-3" id="aura-orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- 1. Top Command Bar (52px, single horizontal line) -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="4" width="19" height="16" rx="3.5" stroke="currentColor" stroke-width="1.75"/>
+            <line x1="6.8" y1="4.5" x2="6.8" y2="19.5" stroke="var(--accent-amber)" stroke-width="1.5"/>
+            <line x1="17.2" y1="4.5" x2="17.2" y2="19.5" stroke="var(--accent-amber)" stroke-width="1.5"/>
+            <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.65"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">FilmLab</h1>
+            <span class="brand-serif">Atelier</span>
+          </div>
+          <span class="brand-sub">ARCHIVAL LIGHT-TABLE · 3D LUT STUDIO</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="mode-switch-wrap seg-well" role="radiogroup" aria-label="调色算法版本切换">
+          <button type="button" class="mode-btn" id="btn-mode-v1" data-mode="v1" role="radio" aria-checked="false">
+            <span class="mode-dot"></span>
+            <span>V1 原始迁移</span>
+          </button>
+          <button type="button" class="mode-btn is-active" id="btn-mode-v2" data-mode="v2" role="radio" aria-checked="true">
+            <span class="mode-dot"></span>
+            <span>V2 摄影师调优</span>
+          </button>
+        </div>
+
+        <div class="view-seg seg-well" role="group" aria-label="预览视图模式">
+          <button type="button" class="view-seg-btn is-active" data-view="compare" title="左右卷帘对比">卷帘</button>
+          <button type="button" class="view-seg-btn" data-view="side" title="双图并排对比">并排</button>
+          <button type="button" class="view-seg-btn" data-view="quad" title="四宫格 A/B/C/D 调色快照同屏比稿">四宫格</button>
+          <button type="button" class="view-seg-btn" data-view="single" title="纯净单图成片">成片</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-theme-toggle" id="btn-theme-toggle" title="切换暖棉纸灯箱 / 专业暗房黑主题 (快捷键 D)" aria-label="切换界面主题">
+          <svg class="theme-icon theme-icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="theme-icon theme-icon-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span id="theme-toggle-label">暗房</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost btn-ai-topbar" id="btn-focus-ai" title="聚焦 AI 一句话调色导演栏">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" fill="currentColor"/>
+          </svg>
+          <span>AI 调色</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="btn-open-gallery" title="12 款胶片接触印相画廊 (快捷键 G)">
+          <span>接触印相</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="btn-open-frame-modal" title="打开《胶片色彩基因海报》与 5 款装裱工作台">
+          <span>画报装裱</span>
+        </button>
+
+        <button type="button" class="btn btn-ghost" id="btn-export-png" title="导出全分辨率高清成片 PNG">
+          <span>导出成片</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="btn-export-cube" title="导出标准 3D LUT (.cube) 文件">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>导出 .cube</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Main Split-Deck Workstation (Upper Wide Light-Table + Middle Ribbon + Lower 4-Module Console) -->
+    <main class="workstation-deck">
+      <!-- UPPER DECK: Wide Archival Light-Table Monitor -->
+      <section class="monitor-deck" aria-label="光学印样灯箱视口">
+        <div class="viewport-area">
+          <!-- Single-Line Viewfinder & Optics HUD Bar -->
+          <div class="stage-hud-top">
+            <div class="hud-meta">
+              <span class="hud-dot"></span>
+              <span class="hud-recipe-name" id="status-preset">富士 Classic Neg (NC)</span>
+              <span class="hud-sep"></span>
+              <span class="hud-perf" id="status-resolution">1280 × 720</span>
+              <span class="hud-sep"></span>
+              <span class="hud-perf" id="status-perf">-- ms</span>
+            </div>
+
+            <div class="hud-tools">
+              <button type="button" class="hud-btn" id="btn-probe-toggle" title="光学像素取色探针">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 22l1-1h3l9-9"/><path d="M3 21v-3l9-9"/>
+                  <path d="M15 6l3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4z"/>
+                </svg>
+                <span>探针</span>
+              </button>
+              <button type="button" class="hud-btn" id="btn-grid-toggle" title="切换三分法与旁轴取景框线">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                  <line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+                  <line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>
+                </svg>
+                <span>标尺</span>
+              </button>
+              <button type="button" class="hud-btn" id="btn-zebra-toggle" title="高光过曝(红) / 暗部死黑(蓝)斑马纹预警">
+                <span>斑马纹</span>
+              </button>
+              <button type="button" class="hud-btn" id="btn-hold-peek" title="按住对比原片（或按住空格键）">
+                <span>按住原片</span>
+              </button>
+              <span class="hud-sep"></span>
+              <button type="button" class="hud-icon-btn" id="btn-undo" title="撤销 (⌘Z)" disabled>↶</button>
+              <button type="button" class="hud-icon-btn" id="btn-redo" title="重做 (⇧⌘Z)" disabled>↷</button>
+              <span class="hud-sep"></span>
+              <button type="button" class="hud-icon-btn" id="btn-zoom-out" title="缩小 (-)">−</button>
+              <button type="button" class="hud-zoom-btn" id="btn-zoom-reset" title="重置缩放与位置 (0)">100%</button>
+              <button type="button" class="hud-icon-btn" id="btn-zoom-in" title="放大 (+)">+</button>
+              <span class="hud-sep"></span>
+              <button type="button" class="hud-btn" id="btn-zen-mode" title="专注审片模式 (快捷键 F)">
+                <span>专注</span>
+              </button>
+              <button type="button" class="hud-icon-btn" id="btn-shortcuts-help" title="键盘快捷键说明 (?)" aria-label="快捷键说明">?</button>
+            </div>
+          </div>
+
+          <!-- Hero Comparison Canvas Stage -->
+          <div class="viewport-stage" id="viewport-stage">
+            <div class="compare-frame" id="compare-frame" style="--split: 50%;">
+              <canvas id="canvas-original" class="stage-canvas canvas-original"></canvas>
+              <canvas id="canvas-graded" class="stage-canvas canvas-graded"></canvas>
+
+              <div class="viewfinder-overlay" id="viewfinder-overlay" hidden aria-hidden="true">
+                <div class="vf-line vf-v1"></div>
+                <div class="vf-line vf-v2"></div>
+                <div class="vf-line vf-h1"></div>
+                <div class="vf-line vf-h2"></div>
+                <div class="vf-bracket vf-tl"></div>
+                <div class="vf-bracket vf-tr"></div>
+                <div class="vf-bracket vf-bl"></div>
+                <div class="vf-bracket vf-br"></div>
+              </div>
+
+              <div class="frame-badge badge-left" id="badge-original">原片</div>
+              <div class="frame-badge badge-right" id="badge-graded">成片 · V2</div>
+
+              <div class="split-divider" id="split-divider" role="slider" tabindex="0" title="拖动对比 · 双击复位 50%" aria-label="原片与调色成片对比分割线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                <div class="split-line"></div>
+                <span class="split-pct-pill" id="split-pct-pill">50%</span>
+                <div class="split-handle" aria-hidden="true">
+                  <span class="split-handle-glint"></span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 2: Side-by-Side -->
+            <div class="side-by-side-frame" id="side-by-side-frame" hidden>
+              <div class="side-pane">
+                <canvas id="canvas-side-orig" class="side-canvas"></canvas>
+                <div class="frame-badge badge-left">原片 Before</div>
+              </div>
+              <div class="side-pane">
+                <canvas id="canvas-side-graded" class="side-canvas"></canvas>
+                <div class="frame-badge badge-right" id="badge-side-graded">成片 · V2</div>
+              </div>
+            </div>
+
+            <!-- Mode 3: Quad A/B/C/D Snapshot PK -->
+            <div class="quad-pk-frame" id="quad-pk-frame" hidden>
+              <div class="quad-toolbar">
+                <span>四宫格比稿台 · 点击画面切回该组参数，点击「存入」覆盖当前快照</span>
+              </div>
+              <div class="quad-grid" id="quad-grid"></div>
+            </div>
+
+            <!-- Floating Optical Eyedropper Loupe with 5x5 Magnifier -->
+            <div class="pixel-loupe" id="pixel-loupe" hidden>
+              <canvas id="loupe-magnifier" class="loupe-magnifier" width="55" height="55" aria-hidden="true"></canvas>
+              <div class="loupe-info">
+                <div class="loupe-swatches">
+                  <span class="loupe-dot" id="loupe-in-dot"></span>
+                  <span class="loupe-arrow">→</span>
+                  <span class="loupe-dot" id="loupe-out-dot"></span>
+                  <span class="loupe-hex" id="loupe-hex-pair">#000 → #000</span>
+                </div>
+                <div class="loupe-meta">
+                  <span id="loupe-lab-val">L 0 a 0 b 0</span>
+                  <span class="loupe-skin-pill" id="loupe-skin-val">肤色权重 0%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zen Mode Floating Control Bar -->
+            <div class="zen-floating-bar" id="zen-floating-bar" aria-label="专注审片快捷条">
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-zen-peek">按住速览原片</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-zen-zoom">重置缩放</button>
+              <button type="button" class="btn btn-primary btn-xs" id="btn-zen-exit">退出专注 (F)</button>
+            </div>
+
+            <!-- Stage Drag-and-Drop Photo Overlay -->
+            <div class="stage-drop-overlay" id="stage-drop-overlay" hidden aria-hidden="true">
+              <div class="stage-drop-card">
+                <strong>松开鼠标载入测试原片</strong>
+                <span>支持 JPG / PNG / WebP 全分辨率导入</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIDDLE RIBBON: Horizontal Filmstrip Vault (Left) + Inline AI Colorist Bar (Right) -->
+      <section class="ribbon-deck" aria-label="胶片底片预设与 AI 一句话调色">
+        <div class="filmstrip-dock">
+          <div class="filmstrip-header">
+            <div class="category-bar" id="category-bar" role="tablist" aria-label="胶片风格分类"></div>
+            <div class="filmstrip-meta-right">
+              <span class="count-pill" id="preset-count-pill">12 款</span>
+              <button type="button" class="text-btn" id="btn-pin-snapshot" title="将当前调色状态存入四宫格比稿槽">存入比稿槽</button>
+            </div>
+          </div>
+          <div class="filmstrip-track-wrap" id="filmstrip-track-wrap">
+            <button type="button" class="filmstrip-nav-btn nav-prev" id="btn-filmstrip-prev" aria-label="向左滚动胶片" hidden>‹</button>
+            <div class="filmstrip-track" id="preset-list"></div>
+            <button type="button" class="filmstrip-nav-btn nav-next" id="btn-filmstrip-next" aria-label="向右滚动胶片" hidden>›</button>
+          </div>
+        </div>
+
+        <div class="ai-director-bar" id="ai-director-bar" aria-label="AI 一句话调色导演台">
+          <div class="ai-director-head">
+            <span class="ai-badge" title="AI 视觉感知一键初版调色">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" fill="currentColor"/>
+              </svg>
+              <span>Prompt-to-LUT 视觉导演</span>
+            </span>
+            <div class="ai-director-head-right">
+              <span class="ai-provider-badge" id="ai-provider-badge">云端网关</span>
+              <button type="button" class="text-btn ai-clear-btn" id="btn-ai-clear" title="清空氛围描述" hidden>清空</button>
+            </div>
+          </div>
+
+          <div class="ai-director-row">
+            <input
+              type="text"
+              id="input-ai-prompt"
+              class="ai-prompt-input"
+              placeholder="一句话描述画面氛围，如：暗部偏胶片青绿，高光暖奶油色…"
+              maxlength="300"
+              autocomplete="off"
+              aria-label="输入一句话调色需求"
+            />
+
+            <div class="ai-ideas-wrap">
+              <button type="button" class="btn btn-ghost ai-tool-btn" id="btn-ai-ideas" aria-expanded="false" aria-controls="ai-ideas-popover" title="挑选灵感提示词">
+                <span>灵感</span>
+              </button>
+              <div class="ai-ideas-popover" id="ai-ideas-popover" hidden>
+                <div class="ai-ideas-head">点击一键填入氛围描述</div>
+                <div class="ai-ideas-list" id="ai-ideas-list"></div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-ghost ai-tool-btn" id="btn-ai-settings" title="配置 AI 服务或填入个人 API Key">
+              <span class="ai-provider-dot" id="ai-provider-dot"></span>
+              <span>API</span>
+            </button>
+
+            <button type="button" class="btn btn-primary ai-btn-primary" id="btn-ai-grade">
+              <span class="ai-btn-spinner" aria-hidden="true"></span>
+              <span id="ai-grade-btn-label">AI 调初版</span>
+            </button>
+          </div>
+
+          <div class="ai-rationale-bar" id="ai-rationale-bar" hidden>
+            <span class="ai-rationale-title" id="ai-rationale-title">AI 胶片初版</span>
+            <span class="ai-rationale-text" id="ai-rationale-text"></span>
+            <div class="ai-rationale-actions">
+              <button type="button" class="text-btn" id="btn-ai-retry">再换一版</button>
+              <button type="button" class="text-btn" id="btn-ai-undo">撤销</button>
+              <button type="button" class="ai-dismiss-btn" id="btn-ai-dismiss" aria-label="收起调色说明">×</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Draggable Console Height Resizer -->
+      <div class="deck-resizer" id="deck-resizer" role="separator" aria-orientation="horizontal" title="上下拖动调节控制台高度 · 双击恢复默认">
+        <span class="deck-resizer-grip"></span>
+      </div>
+
+      <!-- LOWER DECK: 4-Module Precision Colorist Console (DaVinci Ergonomics in Warm Archival Cotton) -->
+      <section class="console-deck" aria-label="四模块精密调色控制台">
+        <!-- Module 01: Film Gate & Reference Reverse-Engineering -->
+        <div class="console-module mod-gate">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="section-index">01</span>
+              <h2 class="section-title">片门逆向提取</h2>
+            </div>
+            <button type="button" class="text-btn" id="btn-random-preset" title="随机切换一款胶片配方">随机灵感</button>
+          </div>
+
+          <div class="scene-pills" id="scene-pills" role="group" aria-label="切换内置实拍测试原片"></div>
+
+          <div class="upload-grid">
+            <div class="dropzone" id="dropzone-ref" tabindex="0" role="button" aria-label="上传参考风格图">
+              <input type="file" id="input-ref" accept="image/*" hidden />
+              <div class="dropzone-thumb-wrap">
+                <canvas id="thumb-ref" width="160" height="96"></canvas>
+                <span class="dropzone-badge" id="badge-ref-source">参考</span>
+              </div>
+              <div class="dropzone-meta">
+                <span class="dropzone-title">参考风格图</span>
+                <span class="dropzone-sub" id="label-ref-name">拖拽提取</span>
+              </div>
+            </div>
+
+            <div class="dropzone" id="dropzone-src" tabindex="0" role="button" aria-label="上传测试原片">
+              <input type="file" id="input-src" accept="image/*" hidden />
+              <div class="dropzone-thumb-wrap">
+                <canvas id="thumb-src" width="160" height="96"></canvas>
+                <span class="dropzone-badge" id="badge-src-source">原片</span>
+              </div>
+              <div class="dropzone-meta">
+                <span class="dropzone-title">测试原片</span>
+                <span class="dropzone-sub" id="label-src-name">拖拽上传</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone-locks-block">
+            <div class="zone-locks-head">
+              <span class="zone-locks-label">选择性迁移通道</span>
+              <span class="section-hint">点击开关</span>
+            </div>
+            <div class="zone-locks-grid" id="zone-locks-grid">
+              <button type="button" class="lock-chip is-active" data-lock="shadows" aria-pressed="true" title="开关参考图暗部色彩映射">暗部色调</button>
+              <button type="button" class="lock-chip is-active" data-lock="midtones" aria-pressed="true" title="开关参考图中调色偏与饱和度映射">中调氛围</button>
+              <button type="button" class="lock-chip is-active" data-lock="highlights" aria-pressed="true" title="开关参考图高光染色倾向">高光染色</button>
+              <button type="button" class="lock-chip is-active" data-lock="contrast" aria-pressed="true" title="开关参考图明暗反差与亮度分布">光比反差</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module 02: Optical Scopes, Proportional Swatches & CIE L*a*b* -->
+        <div class="console-module mod-scopes">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="section-index">02</span>
+              <h2 class="section-title">光学色彩示波器</h2>
+            </div>
+            <div class="mini-seg" role="group" aria-label="示波器信号源">
+              <button type="button" class="mini-seg-btn is-active" id="btn-scope-ref" data-scope="ref">参考</button>
+              <button type="button" class="mini-seg-btn" id="btn-scope-out" data-scope="out">成片</button>
+              <button type="button" class="mini-seg-btn" id="btn-scope-vec" data-scope="vec">矢量</button>
+              <button type="button" class="mini-seg-btn" id="btn-scope-3d" data-scope="3d">3D</button>
+            </div>
+          </div>
+
+          <div class="scope-box" id="scope-histogram-box">
+            <div class="scope-header">
+              <span id="scope-title-label">参考图 RGB 直方图</span>
+              <div class="scope-legend">
+                <span class="leg-dot leg-r">R</span>
+                <span class="leg-dot leg-g">G</span>
+                <span class="leg-dot leg-b">B</span>
+              </div>
+            </div>
+            <div class="histogram-wrap">
+              <canvas id="canvas-histogram" width="280" height="78"></canvas>
+            </div>
+            <div class="scope-axis">
+              <span>0</span>
+              <span id="sample-count-label">实时像素采样</span>
+              <span>255</span>
+            </div>
+          </div>
+
+          <div class="scope-box scope-vector-box" id="scope-vector-box" hidden>
+            <div class="scope-header">
+              <span>色彩矢量示波器</span>
+              <span class="scope-3d-tip">I-Line 肤色基准线</span>
+            </div>
+            <div class="vector-instrument">
+              <div class="vector-wrap">
+                <canvas id="canvas-vectorscope" width="150" height="104"></canvas>
+              </div>
+              <div class="vector-telemetry">
+                <div class="vec-stat"><span class="vec-k">平均彩度</span><span class="vec-v" id="vec-sat-val">--%</span></div>
+                <div class="vec-stat"><span class="vec-k">肤色占比</span><span class="vec-v" id="vec-skin-val">--%</span></div>
+                <div class="vec-stat"><span class="vec-k">高饱和溢</span><span class="vec-v" id="vec-clip-val">--%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scope-box scope-3d-box" id="scope-3d-box" hidden>
+            <div class="scope-header">
+              <span>3D LUT 色彩星云</span>
+              <span class="scope-3d-tip">拖动旋转 · 双击复位</span>
+            </div>
+            <div class="cube3d-wrap">
+              <canvas id="canvas-lut-3d" width="280" height="104"></canvas>
+            </div>
+          </div>
+
+          <div class="swatches-block">
+            <div class="palette-proportion-bar" id="palette-proportion-bar" aria-hidden="true">
+              <span class="prop-seg" id="prop-shadows" style="width:33%"></span>
+              <span class="prop-seg" id="prop-midtones" style="width:34%"></span>
+              <span class="prop-seg" id="prop-highlights" style="width:33%"></span>
+            </div>
+            <div class="swatch-grid">
+              <button type="button" class="swatch-card" id="swatch-shadows" data-zone="shadows" title="点击复制阴影 HEX">
+                <span class="swatch-chip" id="chip-shadows"></span>
+                <span class="swatch-hex" id="hex-shadows">#000000</span>
+              </button>
+              <button type="button" class="swatch-card" id="swatch-midtones" data-zone="midtones" title="点击复制中间调 HEX">
+                <span class="swatch-chip" id="chip-midtones"></span>
+                <span class="swatch-hex" id="hex-midtones">#808080</span>
+              </button>
+              <button type="button" class="swatch-card" id="swatch-highlights" data-zone="highlights" title="点击复制高光 HEX">
+                <span class="swatch-chip" id="chip-highlights"></span>
+                <span class="swatch-hex" id="hex-highlights">#FFFFFF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lab-telemetry">
+            <div class="lab-cell"><span class="lab-k">L*</span><span class="lab-v" id="lab-l">0 / 0</span></div>
+            <div class="lab-cell"><span class="lab-k">a*</span><span class="lab-v" id="lab-a">0 / 0</span></div>
+            <div class="lab-cell"><span class="lab-k">b*</span><span class="lab-v" id="lab-b">0 / 0</span></div>
+          </div>
+        </div>
+
+        <!-- Module 03: Interactive 4-Channel Spline Curve -->
+        <div class="console-module mod-curve">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="section-index">03</span>
+              <h2 class="section-title">四通道样条曲线</h2>
+            </div>
+            <div class="curve-ch-pills" role="group" aria-label="曲线通道选择">
+              <button type="button" class="ch-pill is-active" data-ch="master">RGB</button>
+              <button type="button" class="ch-pill ch-r" data-ch="r">R</button>
+              <button type="button" class="ch-pill ch-g" data-ch="g">G</button>
+              <button type="button" class="ch-pill ch-b" data-ch="b">B</button>
+              <button type="button" class="ch-reset-btn" id="btn-reset-curve" title="复位当前通道曲线">↺</button>
+            </div>
+          </div>
+
+          <div class="curve-scope-box">
+            <canvas id="canvas-tone-curve" width="320" height="168" title="点击加点 · 拖拽塑形 · 双击删点"></canvas>
+            <div class="curve-caption">
+              <div class="curve-preset-pills" role="group" aria-label="快捷曲线预设">
+                <button type="button" class="curve-preset-btn" data-curve-preset="linear" title="重置当前通道为线性">线性</button>
+                <button type="button" class="curve-preset-btn" data-curve-preset="film-s" title="经典胶片 S 反差曲线">胶片 S</button>
+                <button type="button" class="curve-preset-btn" data-curve-preset="matte" title="空气感抬高黑场哑光曲线">哑光黑</button>
+                <button type="button" class="curve-preset-btn" data-curve-preset="soft-hi" title="温柔滚降高光人像曲线">柔高光</button>
+                <button type="button" class="curve-preset-btn" data-curve-preset="punch" title="高反差街头正片曲线">硬朗</button>
+              </div>
+              <span class="mode-pill is-v2" id="engine-mode-pill">V2</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module 04: Precision Vernier Sliders + LUT Spec Footer -->
+        <div class="console-module mod-sliders">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="section-index">04</span>
+              <h2 class="section-title">精密调色推子</h2>
+            </div>
+            <div class="console-tabs" role="tablist" aria-label="调色参数分组">
+              <button type="button" class="console-tab is-active" id="tab-tone" data-tab="tone" role="tab" aria-selected="true">影调曝光</button>
+              <button type="button" class="console-tab" id="tab-hsl" data-tab="hsl" role="tab" aria-selected="false">色彩 HSL<span class="tab-dirty-dot" id="dot-tab-hsl" hidden></span></button>
+              <button type="button" class="console-tab" id="tab-creative" data-tab="creative" role="tab" aria-selected="false">暗房创意<span class="tab-dirty-dot" id="dot-tab-creative" hidden></span></button>
+            </div>
+          </div>
+
+          <div class="sliders-scroll-body" title="提示：双击任意滑块可单项归零">
+            <!-- Tab 1: Tone & Exposure (2-column compact vernier grid) -->
+            <div class="controls-list controls-grid-2" id="panel-tab-tone">
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-strength" class="control-label">滤镜强度</label>
+                  <span class="control-value" id="val-strength">85%</span>
+                </div>
+                <input type="range" id="slider-strength" min="0" max="100" step="1" value="85" />
+              </div>
+
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-exposure" class="control-label">曝光 EV</label>
+                  <span class="control-value" id="val-exposure">0.00</span>
+                </div>
+                <input type="range" id="slider-exposure" class="range-bi" min="-150" max="150" step="5" value="0" />
+              </div>
+
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-contrast" class="control-label">反差微调</label>
+                  <span class="control-value" id="val-contrast">0</span>
+                </div>
+                <input type="range" id="slider-contrast" class="range-bi" min="-40" max="40" step="1" value="0" />
+              </div>
+
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-saturation" class="control-label">全局饱和度</label>
+                  <span class="control-value" id="val-saturation">0</span>
+                </div>
+                <input type="range" id="slider-saturation" class="range-bi" min="-50" max="50" step="1" value="0" />
+              </div>
+
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-temp" class="control-label">白平衡色温</label>
+                  <span class="control-value" id="val-temp">0</span>
+                </div>
+                <input type="range" id="slider-temp" min="-30" max="30" step="1" value="0" class="range-temp" />
+              </div>
+
+              <div class="control-item">
+                <div class="control-head">
+                  <label for="slider-tint" class="control-label">绿品偏移 Tint</label>
+                  <span class="control-value" id="val-tint">0</span>
+                </div>
+                <input type="range" id="slider-tint" min="-30" max="30" step="1" value="0" class="range-tint" />
+              </div>
+
+              <div class="control-item control-span-2 v2-only">
+                <div class="control-head">
+                  <label for="slider-skin" class="control-label">YCbCr 肤色保护 <span class="v2-tag">V2</span></label>
+                  <span class="control-value" id="val-skin">78%</span>
+                </div>
+                <input type="range" id="slider-skin" min="0" max="100" step="1" value="78" />
+              </div>
+
+              <div class="tone-quick-bar control-span-2">
+                <span class="section-hint">一键校正原片曝光与白平衡偏移</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-auto-balance" title="自动分析原片直方图与中性灰进行曝光/白平衡校准">自动校准 EV / 白平衡</button>
+              </div>
+            </div>
+
+            <!-- Tab 2: Color Chrome & 6-Hue HSL -->
+            <div class="controls-list" id="panel-tab-hsl" hidden>
+              <div class="creative-card">
+                <div class="creative-card-head">
+                  <span class="control-label">富士色彩铬效应</span>
+                  <span class="section-hint">写入 LUT</span>
+                </div>
+                <div class="controls-grid-2">
+                  <div class="control-item">
+                    <div class="control-head">
+                      <label for="slider-chrome-depth" class="control-label">色彩浓郁 Chrome</label>
+                      <span class="control-value" id="val-chrome-depth">0%</span>
+                    </div>
+                    <input type="range" id="slider-chrome-depth" min="0" max="100" step="1" value="0" />
+                  </div>
+                  <div class="control-item">
+                    <div class="control-head">
+                      <label for="slider-chrome-blue" class="control-label">天空铬蓝</label>
+                      <span class="control-value" id="val-chrome-blue">0%</span>
+                    </div>
+                    <input type="range" id="slider-chrome-blue" min="0" max="100" step="1" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="creative-card">
+                <div class="creative-card-head">
+                  <span class="control-label">六色相精修矩阵</span>
+                  <button type="button" class="text-btn" id="btn-reset-hsl">归零</button>
+                </div>
+                <div class="hue-dots-row" id="hue-dots-row" role="radiogroup" aria-label="选择调整色相">
+                  <button type="button" class="hue-dot is-active" data-hue="red" style="--dot:#DF3B48" title="红 Red"></button>
+                  <button type="button" class="hue-dot" data-hue="orange" style="--dot:#E58238" title="橙/肤色 Orange"></button>
+                  <button type="button" class="hue-dot" data-hue="yellow" style="--dot:#D8B432" title="黄 Yellow"></button>
+                  <button type="button" class="hue-dot" data-hue="green" style="--dot:#38A169" title="绿 Green"></button>
+                  <button type="button" class="hue-dot" data-hue="cyan" style="--dot:#2CA6B8" title="青 Cyan"></button>
+                  <button type="button" class="hue-dot" data-hue="blue" style="--dot:#356CE0" title="蓝 Blue"></button>
+                </div>
+                <div class="hsl-active-label" id="hsl-active-label">当前通道：橙红 / 肤色</div>
+                <div class="controls-grid-3">
+                  <div class="control-item">
+                    <div class="control-head"><label for="slider-hsl-h" class="control-label">色相</label><span class="control-value" id="val-hsl-h">0°</span></div>
+                    <input type="range" id="slider-hsl-h" class="range-bi" min="-30" max="30" step="1" value="0" />
+                  </div>
+                  <div class="control-item">
+                    <div class="control-head"><label for="slider-hsl-s" class="control-label">饱和</label><span class="control-value" id="val-hsl-s">0</span></div>
+                    <input type="range" id="slider-hsl-s" class="range-bi" min="-60" max="60" step="1" value="0" />
+                  </div>
+                  <div class="control-item">
+                    <div class="control-head"><label for="slider-hsl-l" class="control-label">明度</label><span class="control-value" id="val-hsl-l">0</span></div>
+                    <input type="range" id="slider-hsl-l" class="range-bi" min="-50" max="50" step="1" value="0" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Analog Darkroom & Split-Tone -->
+            <div class="controls-list" id="panel-tab-creative" hidden>
+              <div class="creative-card">
+                <div class="creative-card-head">
+                  <span class="control-label">双胶片混调台</span>
+                  <span class="control-value" id="val-blend-mix">0%</span>
+                </div>
+                <select id="select-blend-preset" class="archival-select" aria-label="选择第二款混调胶片"></select>
+                <input type="range" id="slider-blend-mix" min="0" max="100" step="1" value="0" />
+              </div>
+
+              <div class="creative-card">
+                <div class="creative-card-head">
+                  <span class="control-label">分离色调色轮</span>
+                  <div class="creative-head-right">
+                    <span class="section-hint">拖动 · 双击</span>
+                    <button type="button" class="text-btn" id="btn-reset-wheels">归零</button>
+                  </div>
+                </div>
+                <div class="wheels-grid">
+                  <div class="wheel-item">
+                    <div class="color-wheel" id="wheel-shadows" tabindex="0" role="application" aria-label="阴影分离色调色盘">
+                      <svg class="wheel-vector" viewBox="0 0 100 100" aria-hidden="true"><line id="vec-shadows" x1="50" y1="50" x2="50" y2="50"/></svg>
+                      <span class="wheel-puck" id="puck-shadows"></span>
+                    </div>
+                    <span class="wheel-label">阴影 Shadows</span>
+                    <span class="wheel-readout" id="val-wheel-shadows">a 0.0 · b 0.0</span>
+                  </div>
+                  <div class="wheel-item">
+                    <div class="color-wheel" id="wheel-highlights" tabindex="0" role="application" aria-label="高光分离色调色盘">
+                      <svg class="wheel-vector" viewBox="0 0 100 100" aria-hidden="true"><line id="vec-highlights" x1="50" y1="50" x2="50" y2="50"/></svg>
+                      <span class="wheel-puck" id="puck-highlights"></span>
+                    </div>
+                    <span class="wheel-label">高光 Highlights</span>
+                    <span class="wheel-readout" id="val-wheel-highlights">a 0.0 · b 0.0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="controls-grid-2">
+                <div class="control-item v2-only">
+                  <div class="control-head"><label for="slider-lift" class="control-label">黑场抬升</label><span class="control-value" id="val-lift">10</span></div>
+                  <input type="range" id="slider-lift" min="0" max="30" step="1" value="10" />
+                </div>
+                <div class="control-item v2-only">
+                  <div class="control-head"><label for="slider-rolloff" class="control-label">高光滚降</label><span class="control-value" id="val-rolloff">55%</span></div>
+                  <input type="range" id="slider-rolloff" min="0" max="100" step="1" value="55" />
+                </div>
+                <div class="control-item">
+                  <div class="control-head"><label for="slider-bloom" class="control-label">黑柔光晕</label><span class="control-value" id="val-bloom">12%</span></div>
+                  <input type="range" id="slider-bloom" min="0" max="100" step="1" value="12" />
+                </div>
+                <div class="control-item">
+                  <div class="control-head"><label for="slider-grain" class="control-label">银盐颗粒</label><span class="control-value" id="val-grain">14%</span></div>
+                  <input type="range" id="slider-grain" min="0" max="100" step="1" value="14" />
+                </div>
+                <div class="control-item">
+                  <div class="control-head"><label for="slider-vignette" class="control-label">镜头暗角</label><span class="control-value" id="val-vignette">18%</span></div>
+                  <input type="range" id="slider-vignette" min="0" max="100" step="1" value="18" />
+                </div>
+                <div class="control-item">
+                  <div class="control-head"><label for="slider-lightleak" class="control-label">35mm 漏光</label><span class="control-value" id="val-lightleak">0%</span></div>
+                  <input type="range" id="slider-lightleak" min="0" max="100" step="1" value="0" />
+                </div>
+                <div class="control-item control-span-2">
+                  <div class="control-head"><label for="slider-chroma" class="control-label">老镜头边缘色散</label><span class="control-value" id="val-chroma">0%</span></div>
+                  <input type="range" id="slider-chroma" min="0" max="100" step="1" value="0" />
+                </div>
+              </div>
+
+              <div class="cinema-toggle-row">
+                <button type="button" class="toggle-chip" id="btn-toggle-anamorphic" aria-pressed="false">2.39:1 宽银幕</button>
+                <button type="button" class="toggle-chip" id="btn-toggle-datestamp" aria-pressed="false">'26 日期印记</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pinned Bottom LUT Spec & Utility Footer -->
+          <div class="console-footer">
+            <div class="lut-spec-row">
+              <span class="lut-spec-label">3D LUT 精度</span>
+              <div class="mini-seg" role="group" aria-label="LUT 网格精度">
+                <button type="button" class="mini-seg-btn is-active" id="btn-lut-17" data-size="17">17³ 标准</button>
+                <button type="button" class="mini-seg-btn" id="btn-lut-33" data-size="33">33³ 电影</button>
+              </div>
+            </div>
+            <div class="footer-btn-row">
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-save-recipe">收藏配方</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-recipe" title="生成分享短链、导出/导入 JSON 配方或复制参数卡">分享 / 导入</button>
+              <button type="button" class="btn btn-ghost btn-xs btn-icon-reset" id="btn-reset" title="重置全部参数" aria-label="重置参数">↺</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Live 12-Filter Contact Sheet Gallery Modal -->
+  <div class="modal-overlay" id="gallery-modal" hidden aria-modal="true" role="dialog" aria-labelledby="gallery-modal-title">
+    <div class="modal-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="gallery-modal-title">胶片接触印相画廊 · 12 款滤镜实时对比</h2>
+          <p class="modal-sub">基于当前原片与调色参数实时渲染，点击任意画面即可一键套用</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-gallery">关闭</button>
+      </header>
+      <div class="gallery-grid gallery-grid-12" id="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- Interactive 5-Style Gallery & Genome Poster Frame Designer Modal -->
+  <div class="modal-overlay" id="frame-modal" hidden aria-modal="true" role="dialog" aria-labelledby="frame-modal-title">
+    <div class="modal-sheet frame-modal-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="frame-modal-title">胶片画报装裱工作台</h2>
+          <p class="modal-sub">包含《胶片色彩基因海报》等 5 款装裱式样，全分辨率高清导出</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-frame-modal">关闭</button>
+      </header>
+
+      <div class="frame-designer-body">
+        <div class="frame-preview-stage">
+          <canvas id="canvas-frame-preview"></canvas>
+        </div>
+        <div class="frame-sidebar">
+          <div class="frame-option-group">
+            <span class="section-title">装裱款式</span>
+            <div class="frame-style-list" id="frame-style-list">
+              <button type="button" class="frame-style-btn is-active" data-frame="recipe-poster">
+                <strong>胶片色彩基因海报</strong>
+                <span>成片 + 原片小窗 + 色卡 + 影调响应曲线</span>
+              </button>
+              <button type="button" class="frame-style-btn" data-frame="gallery">
+                <strong>美术馆白边画报</strong>
+                <span>温润棉纸留白 · 配方铭牌与三色卡</span>
+              </button>
+              <button type="button" class="frame-style-btn" data-frame="film35">
+                <strong>35mm 电影齿孔底片</strong>
+                <span>经典暗黑胶卷齿孔 · 琥珀色卷号印记</span>
+              </button>
+              <button type="button" class="frame-style-btn" data-frame="polaroid">
+                <strong>经典拍立得相纸</strong>
+                <span>大底留白相纸 · 居中复古落款</span>
+              </button>
+              <button type="button" class="frame-style-btn" data-frame="liquid">
+                <strong>液态玻璃氛围框</strong>
+                <span>原图光学柔焦光晕 · 悬浮磨砂白玻璃</span>
+              </button>
+            </div>
+          </div>
+
+          <label class="frame-check-row">
+            <input type="checkbox" id="chk-frame-swatches" checked />
+            <span>显示提取的三区间色卡</span>
+          </label>
+
+          <button type="button" class="btn btn-primary frame-download-btn" id="btn-download-framed">导出高清装裱 PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Colorist API Settings Modal -->
+  <div class="modal-overlay" id="ai-settings-modal" hidden aria-modal="true" role="dialog" aria-labelledby="ai-settings-title">
+    <div class="modal-sheet ai-settings-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="ai-settings-title">AI 调色 API 接口设置</h2>
+          <p class="modal-sub">支持零配置内置云端 AI，或填入你自己的 Gemini / OpenAI / DeepSeek 兼容接口</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-ai-settings">关闭</button>
+      </header>
+
+      <div class="ai-settings-body">
+        <div class="ai-provider-list" role="radiogroup" aria-label="选择 AI 模型来源">
+          <label class="ai-provider-card">
+            <input type="radio" name="ai-provider" value="cloud" checked />
+            <div class="ai-provider-meta">
+              <strong>内置云端 AI（默认 · 免配置）</strong>
+              <span>Netlify AI Gateway · Gemini 视觉模型直调，无需 Key 即可识图调色</span>
+            </div>
+          </label>
+
+          <label class="ai-provider-card">
+            <input type="radio" name="ai-provider" value="gemini" />
+            <div class="ai-provider-meta">
+              <strong>自定义 Google Gemini API</strong>
+              <span>填入你的个人 Gemini API Key，浏览器直连 Google 官方接口</span>
+            </div>
+          </label>
+
+          <label class="ai-provider-card">
+            <input type="radio" name="ai-provider" value="openai" />
+            <div class="ai-provider-meta">
+              <strong>OpenAI / DeepSeek / 兼容接口</strong>
+              <span>自定义 Base URL、模型名称与 API Key（支持中转站与本地模型）</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="ai-settings-fields" id="ai-custom-fields" hidden>
+          <div class="ai-field" id="ai-field-baseurl" hidden>
+            <label for="input-ai-baseurl">Base URL</label>
+            <input type="url" id="input-ai-baseurl" class="ai-input" placeholder="https://api.openai.com/v1" />
+          </div>
+
+          <div class="ai-field">
+            <label for="input-ai-apikey">API Key</label>
+            <input type="password" id="input-ai-apikey" class="ai-input" placeholder="填入你的 API Key（仅保存在本地浏览器）" autocomplete="off" />
+          </div>
+
+          <div class="ai-field">
+            <label for="input-ai-model">模型名称 Model</label>
+            <input type="text" id="input-ai-model" class="ai-input" placeholder="gemini-2.5-flash" />
+          </div>
+
+          <label class="frame-check-row" id="ai-field-vision">
+            <input type="checkbox" id="chk-ai-vision" checked />
+            <span>发送当前原片缩略图进行视觉感知调色（纯文本模型可关闭）</span>
+          </label>
+        </div>
+
+        <p class="ai-privacy-note">
+          安全说明：自定义 API Key 仅存储在你本机浏览器的 localStorage 中，不会上传至第三方服务器。
+        </p>
+
+        <div class="ai-settings-footer">
+          <button type="button" class="btn btn-ghost" id="btn-ai-reset-cfg">恢复默认云端</button>
+          <button type="button" class="btn btn-primary" id="btn-ai-save-cfg">保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Studio Modal -->
+  <div class="modal-overlay" id="export-modal" hidden aria-modal="true" role="dialog" aria-labelledby="export-modal-title">
+    <div class="modal-sheet export-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="export-modal-title">成片导出工作台</h2>
+          <p class="modal-sub">使用 33³ 电影级 3D LUT 加速全分辨率输出，支持无损 PNG / 高品 JPEG / WebP 与对比图导出</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-export">关闭</button>
+      </header>
+      <div class="export-modal-body">
+        <div class="export-field">
+          <span class="export-label">输出格式</span>
+          <div class="export-seg" id="export-format-seg" role="group" aria-label="选择导出格式">
+            <button type="button" class="export-seg-btn is-active" data-format="png">PNG 无损</button>
+            <button type="button" class="export-seg-btn" data-format="jpeg">JPEG 高品</button>
+            <button type="button" class="export-seg-btn" data-format="webp">WebP 轻量</button>
+          </div>
+        </div>
+
+        <div class="export-field" id="export-quality-row" hidden>
+          <div class="control-head">
+            <label for="slider-export-quality" class="export-label">压缩画质</label>
+            <span class="control-value" id="val-export-quality">92%</span>
+          </div>
+          <input type="range" id="slider-export-quality" min="65" max="100" step="1" value="92" />
+        </div>
+
+        <div class="export-field">
+          <span class="export-label">输出尺寸（长边限制）</span>
+          <div class="export-seg" id="export-size-seg" role="group" aria-label="选择输出尺寸">
+            <button type="button" class="export-seg-btn is-active" data-maxedge="0">原图全尺寸</button>
+            <button type="button" class="export-seg-btn" data-maxedge="3840">4K (3840)</button>
+            <button type="button" class="export-seg-btn" data-maxedge="2048">2K (2048)</button>
+            <button type="button" class="export-seg-btn" data-maxedge="1920">1080P (1920)</button>
+          </div>
+        </div>
+
+        <div class="export-field">
+          <span class="export-label">画面模式</span>
+          <div class="export-seg" id="export-layout-seg" role="group" aria-label="选择导出画面模式">
+            <button type="button" class="export-seg-btn is-active" data-layout="graded">纯净成片</button>
+            <button type="button" class="export-seg-btn" data-layout="compare">左右对比图 (Before | After)</button>
+          </div>
+        </div>
+
+        <div class="export-summary-bar">
+          <span>预计输出像素：<strong id="export-dim-preview">-- × --</strong></span>
+          <span id="export-recipe-summary">33³ 电影级 LUT</span>
+        </div>
+
+        <div class="ai-settings-footer">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-export">取消</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-export">立即导出成片</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recipe Share & Import Modal -->
+  <div class="modal-overlay" id="recipe-modal" hidden aria-modal="true" role="dialog" aria-labelledby="recipe-modal-title">
+    <div class="modal-sheet recipe-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="recipe-modal-title">胶片配方分享与导入</h2>
+          <p class="modal-sub">无需后端即可生成便携分享链接、导出 JSON 配方或粘贴他人参数一键复现</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-recipe">关闭</button>
+      </header>
+      <div class="recipe-modal-body">
+        <div class="recipe-section">
+          <span class="export-label">1. 配方分享链接（自动编码当前基底、曲线、HSL 与暗房参数）</span>
+          <div class="share-url-row">
+            <input type="text" id="input-share-url" class="ai-input share-url-input" readonly aria-label="配方分享链接" />
+            <button type="button" class="btn btn-primary" id="btn-copy-share-url">复制链接</button>
+          </div>
+          <div class="recipe-action-row">
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-text-card">复制文本参数卡</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-export-recipe-json">导出 .json 文件</button>
+          </div>
+        </div>
+
+        <div class="recipe-section">
+          <div class="creative-card-head">
+            <span class="export-label">2. 导入他人配方（粘贴 JSON 或选择本地 .json 文件）</span>
+            <button type="button" class="text-btn" id="btn-import-recipe-file">选择 .json 文件</button>
+            <input type="file" id="input-recipe-file" accept=".json,application/json" hidden />
+          </div>
+          <textarea id="input-import-recipe" class="recipe-textarea" rows="4" placeholder='粘贴 FilmLab 配方 JSON（例如 {"v":1,"presetId":"wong-kar-wai","params":{...}} ）或分享链接…'></textarea>
+          <div class="ai-settings-footer">
+            <button type="button" class="btn btn-primary" id="btn-import-recipe-apply">解析并套用配方</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-overlay" id="shortcuts-modal" hidden aria-modal="true" role="dialog" aria-labelledby="shortcuts-modal-title">
+    <div class="modal-sheet shortcuts-sheet">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="shortcuts-modal-title">暗房键盘快捷键</h2>
+          <p class="modal-sub">支持拖拽图片至主视口直接导入原片 · 双击滑块可单项归零</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-close-shortcuts">关闭</button>
+      </header>
+      <div class="shortcuts-grid">
+        <div class="shortcut-row"><kbd>Space</kbd><span>按住速览原片对比</span></div>
+        <div class="shortcut-row"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd><span>切换 卷帘 / 并排 / 四宫格 / 成片</span></div>
+        <div class="shortcut-row"><kbd>F</kbd><span>进入 / 退出专注审片模式</span></div>
+        <div class="shortcut-row"><kbd>D</kbd><span>切换暖棉纸灯箱 / 专业暗房黑主题</span></div>
+        <div class="shortcut-row"><kbd>G</kbd><span>打开 / 关闭 12 款接触印相画廊</span></div>
+        <div class="shortcut-row"><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd><span>主画布放大 / 缩小 / 100% 复位</span></div>
+        <div class="shortcut-row"><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd><span>撤销 / 重做（含胶片切换与 AI 调色）</span></div>
+        <div class="shortcut-row"><kbd>?</kbd> / <kbd>Esc</kbd><span>开关快捷键面板 / 退出专注或弹窗</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/photo-assets.js?v=4.4"></script>
+  <script src="js/curve-editor.js?v=4.4"></script>
+  <script src="js/color-engine.js?v=4.4"></script>
+  <script src="js/lut-cube-3d.js?v=4.4"></script>
+  <script src="js/presets.js?v=4.4"></script>
+  <script src="js/ai-colorist.js?v=4.4"></script>
+  <script src="js/liquid-glass.js?v=4.4"></script>
+  <script src="js/app.js?v=4.4"></script>
+</body>
+</html>

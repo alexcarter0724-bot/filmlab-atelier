@@ -1,0 +1,10 @@
+{
+  "name": "filmlab-atelier",
+  "version": "3.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "latest",
+    "@netlify/functions": "latest"
+  }
+}
